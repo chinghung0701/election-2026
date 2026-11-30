@@ -84,6 +84,7 @@ footer{color:var(--sub);font-size:11.5px;padding:4px 20px 24px}
 </main>
 <footer>
   資料來源：中央選舉委員會「選舉資料庫」，依政府資料開放授權條款第 1 版利用；整理：chinghung0701/election-2026。
+  2026 年資料取自中選會「115年選舉計票資訊查詢網站」開票結果（資料時間 2026/11/29 00:21），尚未經審定公告；雲林縣、花蓮縣縣長得票差距極小，標註＊待確認。
   藍營＝國民黨＋親民黨＋新黨；綠營＝民進黨＋台聯＋台灣基進（總統選舉的親民黨、民眾黨候選人單獨列出）。
 </footer>
 
@@ -113,7 +114,12 @@ var ELECTIONS = {
         councilor:{v:'COUNCIL2022',f:'councilor-2022.js',kind:'party'}},
   2024:{president:{v:'DIST2024',f:'district-2024.js',kind:'cand'},
         partylist:{v:'PARTY2024',f:'partylist-2024.js',kind:'party'},
-        legislator:{v:'LEGIS2024',f:'legislator-2024.js',kind:'party'}}
+        legislator:{v:'LEGIS2024',f:'legislator-2024.js',kind:'party'}},
+  // 2026 為中選會計票網站開票結果，尚未經審定公告；pending 縣市在縣市鈕加註「＊待確認」
+  2026:{mayor:{v:'DIST2026',f:'district-2026.js',kind:'cand',pending:['YUN','HUA'],
+               note:'2026 資料為中選會計票網站開票結果（資料時間 2026/11/29 00:21），尚未經中選會審定公告，如有出入以正式公告為準。'},
+        councilor:{v:'COUNCIL2026',f:'councilor-2026.js',kind:'party',pending:['YUN','HUA'],
+               note:'2026 資料為中選會計票網站開票結果（資料時間 2026/11/29 00:21），尚未經中選會審定公告，如有出入以正式公告為準。'}}
 };
 // 2020／2024 總統檔沒有 parties 欄，在此補上；2016 檔已有，作為備援
 var PRES_PARTY = {
@@ -265,8 +271,9 @@ function drawChips(){
     t.appendChild(chip(TYPES[k], k===state.type, !available(state.year,k), function(){ state.type = k; fixState(); refresh(); }));
   });
   var c = $('counties'); c.innerHTML = '';
+  var pm = ELECTIONS[state.year][state.type], pend = (pm && pm.pending) || [];
   COUNTIES.forEach(function(p){
-    c.appendChild(chip(p[1], p[0]===state.county, !available(state.year,state.type,p[0]), function(){
+    c.appendChild(chip(p[1] + (pend.indexOf(p[0])>=0 ? '＊待確認' : ''), p[0]===state.county, !available(state.year,state.type,p[0]), function(){
       if(state.county !== p[0]){ state.county = p[0]; state.sel = {}; } refresh(); }));
   });
 }
@@ -372,6 +379,8 @@ function drawView(X){
     }
     extra = '<div class="seat">無黨籍得票占比 '+f1(pct(ind,cr.total))+'%｜當選席次：'+seatStr+'</div>';
   }
+  if(co.pending) extra = '<div class="note warn"><strong>待確認：</strong>'+esc(co.pending)+'</div>' + extra;
+  if(meta.note) extra += '<div class="note">'+esc(meta.note)+'</div>';
   var head = y+' '+TYPES[t];
   var html = '<section class="summary">'+cardHTML(meta, co.county+' 全縣市', head+'・有效票 '+num(cr.total), cr, citems, null, true, extra)+'</section>';
   var picked = co.districts.filter(function(d){ return state.sel[d.d]; });
